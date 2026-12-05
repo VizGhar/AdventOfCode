@@ -1,0 +1,12 @@
+# Puzzle inputs are personal and must not be shared
+input/
+inputs/
+**/input/
+**/inputs/
+
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+.idea/
+.kotlin/
