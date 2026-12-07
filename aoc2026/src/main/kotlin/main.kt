@@ -4,6 +4,7 @@ import day03.day03
 import day04.day04
 import day05.day05
 import day06.day06
+import day07.day07
 
 fun main() {
     day01()
@@ -12,4 +13,5 @@ fun main() {
     day04()
     day05()
     day06()
+    day07()
 }
