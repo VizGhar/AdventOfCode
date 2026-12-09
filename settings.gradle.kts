@@ -9,6 +9,7 @@ include(
     "aoc2015",
     "aoc2016",
     "aoc2017",
+    "aoc2018",
     "aoc2023",
     "aoc2024",
     "aoc2025",
