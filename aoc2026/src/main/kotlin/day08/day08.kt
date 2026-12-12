@@ -29,7 +29,7 @@ private fun getPass(
     return (0..<passwordLength).joinToString("") { i -> getPassChar(seed, passwordStart + i).toString() }
 }
 
-fun day08() {
+fun main() {
     val input = File("inputs/aoc26/day08.txt").readLines()
     val seed = input[0].substringAfter(": ")
     val passwordStart = input[1].substringAfter(": ").toInt()

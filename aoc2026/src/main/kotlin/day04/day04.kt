@@ -14,7 +14,7 @@ fun String.score(): Int {
     return length
 }
 
-fun day04() {
+fun main() {
     val input = File("inputs/aoc26/day04.txt").readLines()
     println(input.sumOf { it.score() })
     println(input.joinToString("").score())

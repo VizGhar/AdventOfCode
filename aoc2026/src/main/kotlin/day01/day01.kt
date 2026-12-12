@@ -2,7 +2,7 @@ package day01
 
 import java.io.File
 
-fun day01() {
+fun main() {
     val input = File("inputs/aoc26/day01.txt").readLines()
         .groupBy { it }
         .map { it.key.toInt() to it.value.size }

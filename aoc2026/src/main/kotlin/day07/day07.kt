@@ -8,7 +8,7 @@ import io.ksmt.sort.KRealSort
 import io.ksmt.utils.mkConst
 import java.io.File
 
-fun day07() {
+fun main() {
     with(KContext()) {
         val vars = mutableMapOf<String, Pair<KApp<KRealSort, *>, KApp<KRealSort, *>>>()
         fun putVar(name: String) = vars.getOrPut(name) { realSort.mkConst("x_$name") to realSort.mkConst("y_$name") }

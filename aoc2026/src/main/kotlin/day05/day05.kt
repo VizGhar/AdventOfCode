@@ -22,7 +22,7 @@ private fun solve(
     return (solutions + toSolve).sumOf { it.toInt() }
 }
 
-fun day05() {
+fun main() {
     val input: List<(String) -> String> = File("inputs/aoc26/day05.txt").readLines()[0]
         .split(" ")
         .map {

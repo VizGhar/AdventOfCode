@@ -23,7 +23,7 @@ private fun affineProjection(p1: Pos, p2: Pos, p3: Pos, p1N: Pos, p2N: Pos, p3N:
     return newX.roundToInt() to newY.roundToInt()
 }
 
-fun day06() {
+fun main() {
     val connections = mutableMapOf<String, MutableSet<String>>()
     File("inputs/aoc26/day06.txt").readLines().forEach { line ->
         val source = line.substringBefore("-")

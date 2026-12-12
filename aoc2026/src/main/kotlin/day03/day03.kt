@@ -2,7 +2,7 @@ package day03
 
 import java.io.File
 
-fun day03() {
+fun main() {
     val input = File("inputs/aoc26/day03.txt").readLines()
     val size = input.size
 
