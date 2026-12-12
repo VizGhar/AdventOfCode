@@ -2,209 +2,111 @@ package day09
 
 import java.io.File
 
-private val map by lazy { File("inputs/aoc26/day09.txt").readLines() }
+private val input by lazy { File("inputs/aoc26/day09.txt").readLines() }
+private val w get() = input[0].length
+private val h get() = input.size
+private val fullSize get() = w * h
+private val Int.x get() = this % w
+private val Int.y get() = this / w
 
-private sealed interface Requirement {
-    data class ConnectionMade(val x1: Int, val y1: Int, val x2: Int, val y2: Int) : Requirement
-    data class CellFilled(val x: Int, val y: Int) : Requirement
+private val Int.left get() = if (x > 0) this - 1 else null
+private val Int.top get() = if (y > 0) this - w else null
+private val Int.right get() = if (x < w - 1) this + 1 else null
+private val Int.bottom get() = if (y < h - 1) this + w else null
+
+private fun localHeuristic(cycleDetector: CycleDetector, id: Int): List<Pair<Int, Int>> {
+    val newConnections = mutableListOf<Pair<Int, Int>>()
+    val isConnectedTo = cycleDetector.connections(id)
+    if (isConnectedTo.size == 2) return newConnections
+    val missingConnectionCount = 2 - isConnectedTo.size
+    val canConnectTo = listOfNotNull(id.left, id.top, id.right, id.bottom).filter { neighbor ->
+        cycleDetector.canConnect(id, neighbor)
+    }
+    if (canConnectTo.size == missingConnectionCount) {
+        for (target in canConnectTo) {
+            cycleDetector.connect(id, target)
+            newConnections += id to target
+            for (t2 in listOfNotNull(target.left, target.top, target.right, target.bottom)) {
+                newConnections += localHeuristic(cycleDetector, t2)
+            }
+        }
+    }
+    return newConnections
 }
 
-data class PlaceAction(val x: Int, val y: Int, val tile: Char)
-
-private val up = 0 to -1
-private val down = 0 to 1
-private val left = -1 to 0
-private val right = 1 to 0
-
-private val tiles = mapOf(
-    '|' to listOf(up, down),
-    '-' to listOf(left, right),
-    'F' to listOf(down, right),
-    '7' to listOf(down, left),
-    'J' to listOf(up, left),
-    'L' to listOf(up, right),
-)
-
-private val basePrintTime = mapOf(
-    '|' to 2L,
-    '-' to 3L,
-    'F' to 5L,
-    '7' to 7L,
-    'L' to 11L,
-    'J' to 13L,
-)
-
-private typealias Cell = Pair<Int, Int>
-
-private class Day09Solver(
-    required: List<Requirement>,
-    actions: Map<PlaceAction, List<Requirement>>
-) : DLXSolver<Requirement, PlaceAction>(required, actions) {
-
-    override fun processSolution(solution: List<PlaceAction>): Boolean {
-        println(solution.sumOf { action -> basePrintTime[action.tile]!! * (1L + action.y + 1000L * action.x) })
-        return true
+private fun fullHeuristic(cycleDetector: CycleDetector): List<Pair<Int, Int>> {
+    val newConnections = mutableListOf<Pair<Int, Int>>()
+    for (id in 0..<fullSize) {
+        newConnections += localHeuristic(cycleDetector, id)
     }
-
-    private val openCells = map.sumOf { row -> row.count { it != '#' } }
-
-    private val placed = mutableMapOf<Cell, Char>()
-
-    private val parent = mutableMapOf<Cell, Cell>()
-    private val setSize = mutableMapOf<Cell, Int>()
-
-    private val unions = ArrayDeque<List<Pair<Cell, Cell>>>()
-
-    private fun find(cell: Cell): Cell {
-        var c = cell
-        while (true) c = parent[c] ?: return c
-    }
-
-    private fun sizeOf(root: Cell) = setSize[root] ?: 1
-
-    private val width = map.maxOf { it.length }
-
-    private val fittingTiles = IntArray(width * map.size) { -1 }
-
-    private fun invalidateAround(x: Int, y: Int) {
-        for ((dx, dy) in listOf(0 to 0, up, down, left, right)) {
-            val nx = x + dx
-            val ny = y + dy
-            if (ny in map.indices && nx in 0 until width) fittingTiles[ny * width + nx] = -1
-        }
-    }
-
-    private fun fits(place: PlaceAction): Boolean {
-        val directions = tiles.getValue(place.tile)
-        for (direction in listOf(up, down, left, right)) {
-            val (dx, dy) = direction
-            val neighbourTile = placed[(place.x + dx) to (place.y + dy)] ?: continue
-            val neighbourPointsHere = (-dx to -dy) in tiles.getValue(neighbourTile)
-            if (neighbourPointsHere != (direction in directions)) return false
-        }
-        return true
-    }
-
-    override fun requirementSortCriteria(columnHeader: DLXCell, requirement: Requirement): Int =
-        when (requirement) {
-            is Requirement.CellFilled -> {
-                val index = requirement.y * width + requirement.x
-                if (fittingTiles[index] < 0) {
-                    var count = 0
-                    var node = columnHeader.nextY
-                    while (node != columnHeader) {
-                        if (fits(node.rowHeader.content as PlaceAction)) count++
-                        node = node.nextY
-                    }
-                    fittingTiles[index] = count
-                }
-                fittingTiles[index]
-            }
-            is Requirement.ConnectionMade -> columnHeader.size
-        }
-
-    override fun actionSortCriteria(rowHeader: DLXCell, action: PlaceAction): Int =
-        if (fits(action)) 0 else 1
-
-    override fun processRowSelection(row: DLXCell, action: PlaceAction) {
-        super.processRowSelection(row, action)
-        val place = action as PlaceAction
-        val cell = place.x to place.y
-
-        if (!fits(place)) markAsInvalid()
-
-        placed[cell] = place.tile
-        invalidateAround(place.x, place.y)
-
-        val merged = mutableListOf<Pair<Cell, Cell>>()
-        for ((dx, dy) in tiles.getValue(place.tile)) {
-            val neighbour = (place.x + dx) to (place.y + dy)
-            val neighbourTile = placed[neighbour] ?: continue
-
-            if ((-dx to -dy) !in tiles.getValue(neighbourTile)) {
-                markAsInvalid()
-                continue
-            }
-
-            val a = find(cell)
-            val b = find(neighbour)
-            if (a == b) {
-                if (sizeOf(a) != openCells) markAsInvalid()
-            } else {
-                val (small, big) = if (sizeOf(a) < sizeOf(b)) a to b else b to a
-                parent[small] = big
-                setSize[big] = sizeOf(big) + sizeOf(small)
-                merged += small to big
-            }
-        }
-        unions.addLast(merged)
-    }
-
-    override fun processRowDeselection(row: DLXCell, action: PlaceAction) {
-        super.processRowDeselection(row, action)
-        for ((small, big) in unions.removeLast().asReversed()) {
-            parent.remove(small)
-            setSize[big] = sizeOf(big) - sizeOf(small)
-        }
-        placed.remove(action.x to action.y)
-        invalidateAround(action.x, action.y)
-    }
-
+    return newConnections
 }
 
-private fun createSolver() : Day09Solver {
-    val requirements = mutableListOf<Requirement>()
-    val actions = mutableMapOf<PlaceAction, List<Requirement>>()
-
-    fun isOpen(x: Int, y: Int) = y in map.indices && x in map[y].indices && map[y][x] != '#'
-
-    for (y in map.indices) {
-        for (x in map[y].indices) {
-            if (!isOpen(x, y)) continue
-            requirements += Requirement.CellFilled(x, y)
-            if (isOpen(x + 1, y)) {
-                requirements += Requirement.ConnectionMade(x, y, x + 1, y)
-            }
-            if (isOpen(x, y + 1)) {
-                requirements += Requirement.ConnectionMade(x, y, x, y + 1)
-            }
+private fun scoreBoard(cycleDetector: CycleDetector): Long {
+    return (0..<h).sumOf { y ->
+        (0..<w).sumOf { x ->
+            val index = y * w + x
+            val connections = cycleDetector.connections(index)
+            val points = (when {
+                index.left in connections && index.top in connections -> 13L
+                index.left in connections && index.right in connections -> 3L
+                index.left in connections && index.bottom in connections -> 7L
+                index.top in connections && index.right in connections -> 11L
+                index.top in connections && index.bottom in connections -> 2L
+                index.right in connections && index.bottom in connections -> 5L
+                else -> 0L
+            })
+            points * (x * 1000 + y + 1)
         }
     }
+}
 
-    val allDirections = listOf(up, down, left, right)
-
-    for (y in map.indices) {
-        for (x in map[y].indices) {
-            val candidates = when (val cell = map[y][x]) {
-                '#' -> emptyMap()
-                '.' -> tiles
-                in tiles -> mapOf(cell to tiles.getValue(cell))
-                else -> throw IllegalStateException("Unknown map cell '$cell' at $x,$y")
-            }
-            for ((tile, directions) in candidates) {
-                if (directions.any { (dx, dy) -> !isOpen(x + dx, y + dy) }) continue
-
-                val satisfied = mutableListOf<Requirement>(Requirement.CellFilled(x, y))
-                for (direction in allDirections) {
-                    val (dx, dy) = direction
-                    val nx = x + dx
-                    val ny = y + dy
-                    if (!isOpen(nx, ny)) continue
-                    val pointsThere = direction in directions
-                    if (dx + dy > 0) {
-                        if (pointsThere) satisfied += Requirement.ConnectionMade(x, y, nx, ny)
-                    } else {
-                        if (!pointsThere) satisfied += Requirement.ConnectionMade(nx, ny, x, y)
-                    }
-                }
-                actions[PlaceAction(x, y, tile)] = satisfied
-            }
+private fun recurse(cycleDetector: CycleDetector): Boolean {
+    val heuristicConnections = fullHeuristic(cycleDetector)
+    if (cycleDetector.solved()) return true
+    outer@ for (id in 0..<fullSize) {
+        val targets = listOfNotNull(id.left, id.top, id.right, id.bottom).filter { cycleDetector.canConnect(id, it) }
+        if (targets.isEmpty()) continue
+        for (target in targets) {
+            cycleDetector.connect(id, target)
+            if (recurse(cycleDetector)) return true
+            cycleDetector.disconnect(id, target)
         }
+        break@outer
     }
+    heuristicConnections.forEach { (a, b) -> cycleDetector.disconnect(a, b) }
+    return false
+}
 
-    return Day09Solver(requirements, actions)
+private fun part1(cycleDetector: CycleDetector): Long {
+    cycleDetector.setResolutionMethod(CycleResolutionMethod.MultipleCycles)
+    fullHeuristic(cycleDetector)
+    return scoreBoard(cycleDetector)
+}
+
+private fun part2(cycleDetector: CycleDetector): Long {
+    cycleDetector.setResolutionMethod(CycleResolutionMethod.SingleCycle)
+    recurse(cycleDetector)
+    return scoreBoard(cycleDetector)
 }
 
 fun main() {
-    createSolver().solve()
+    val cycleDetector = CycleDetector(w * h, CycleResolutionMethod.MultipleCycles)
+    for (y in 0..<h) {
+        for (x in 0..<w) {
+            val index = y * w + x
+            when(input[y][x]) {
+                '|' -> { cycleDetector.connect(index, index.bottom!!); cycleDetector.connect(index, index.top!!)    }
+                '-' -> { cycleDetector.connect(index, index.left!!);   cycleDetector.connect(index, index.right!!)  }
+                'F' -> { cycleDetector.connect(index, index.right!!);  cycleDetector.connect(index, index.bottom!!) }
+                '7' -> { cycleDetector.connect(index, index.left!!);   cycleDetector.connect(index, index.bottom!!) }
+                'L' -> { cycleDetector.connect(index, index.right!!);  cycleDetector.connect(index, index.top!!)    }
+                'J' -> { cycleDetector.connect(index, index.left!!);   cycleDetector.connect(index, index.top!!)    }
+                '#' -> { cycleDetector.disableGroup(index) }
+            }
+        }
+    }
+
+    println(part1(cycleDetector))
+    println(part2(cycleDetector))
 }
