@@ -3,7 +3,7 @@ package day03
 import java.awt.Rectangle
 import java.io.File
 
-fun day03() {
+fun main() {
     val input = File("inputs/aoc18/day03.txt").readLines().map {
         val id = it.substringAfter("#").substringBefore(" ").toInt()
         val x = it.substringAfter(" @ ").substringBefore(',').toInt()

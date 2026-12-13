@@ -2,7 +2,7 @@ package day02
 
 import java.io.File
 
-fun day02() {
+fun main() {
     val input = File("inputs/aoc18/day02.txt").readLines()
 
     println(

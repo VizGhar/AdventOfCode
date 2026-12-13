@@ -14,7 +14,7 @@ private sealed interface Event {
     data class Awake(val time: Time) : Event { override val t= time; override val d = time.date }
 }
 
-fun day04() {
+fun main() {
     val protocols = mutableMapOf<Int, MutableList<Date>>()
     val input = File("inputs/aoc18/day04.txt").readLines().map {
         var y = it.substringAfter("[").substringBefore("-").toInt()

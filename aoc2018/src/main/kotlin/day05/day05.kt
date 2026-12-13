@@ -16,7 +16,7 @@ private fun react(input: String): String {
     return input
 }
 
-fun day05() {
+fun main() {
     val input = File("inputs/aoc18/day05.txt").readText()
     println(react(input).length)
     println(('a'..'z').minOf { react(input.replace("$it", "", true)).length })

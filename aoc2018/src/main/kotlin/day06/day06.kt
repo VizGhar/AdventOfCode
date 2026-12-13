@@ -23,7 +23,7 @@ fun List<Pair<Int, Int>>.indexOfClosestTo(x: Int, y: Int): Int? {
 
 fun List<Pair<Int, Int>>.distanceFrom(x: Int, y: Int): Long = sumOf { ((it.first - x).absoluteValue + (it.second - y).absoluteValue).toLong() }
 
-fun day06() {
+fun main() {
     val input = File("inputs/aoc18/day06.txt").readLines().map { line -> line.split(", ").map { it.toInt() }.let{ it[0] to it[1] } }
 
     val scores = mutableMapOf<Int, Int>()

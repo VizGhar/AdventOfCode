@@ -2,7 +2,7 @@ package day01
 
 import java.io.File
 
-fun day01() {
+fun main() {
     val input = File("inputs/aoc18/day01.txt").readLines().map { it.toInt() }
 
     val read = mutableSetOf<Int>()
