@@ -18,7 +18,7 @@ subprojects {
     }
 
     extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> {
-        jvmToolchain(26)
+        jvmToolchain(21)
     }
 
     tasks.withType<Test> {
